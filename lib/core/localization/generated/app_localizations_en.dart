@@ -374,37 +374,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingNext => 'Next';
 
   @override
-  String get onboardingSlide1Kicker => 'START STRONG';
+  String get onboardingSlide1Kicker => 'YOUR GOALS';
 
   @override
-  String get onboardingSlide1Title =>
-      'Build a body that keeps up with your ambition.';
+  String get onboardingSlide1Title => 'Training that fits you';
 
   @override
   String get onboardingSlide1Description =>
-      'Personalized training flows help you start today and stay consistent tomorrow.';
+      'Build a routine around your goals, fitness level, and the time you have.';
 
   @override
-  String get onboardingSlide2Kicker => 'TRAIN SMARTER';
+  String get onboardingSlide2Kicker => 'YOUR WORKOUTS';
 
   @override
-  String get onboardingSlide2Title =>
-      'Find strength, cardio, and functional sessions fast.';
+  String get onboardingSlide2Title => 'Find your next workout';
 
   @override
   String get onboardingSlide2Description =>
-      'Choose the right intensity for your day and move with confidence.';
+      'Explore strength, cardio, and functional workouts. Pick the intensity that suits you today.';
 
   @override
-  String get onboardingSlide3Kicker => 'TRACK EVERY REP';
+  String get onboardingSlide3Kicker => 'YOUR PROGRESS';
 
   @override
-  String get onboardingSlide3Title =>
-      'See your workouts, streaks, and progress in one place.';
+  String get onboardingSlide3Title => 'See how far you have come';
 
   @override
   String get onboardingSlide3Description =>
-      'Turn effort into insight with daily metrics and clear performance feedback.';
+      'Review your workouts and streaks to see how your training is adding up.';
 
   @override
   String get onboardingSlide4Kicker => 'REACH GOALS';

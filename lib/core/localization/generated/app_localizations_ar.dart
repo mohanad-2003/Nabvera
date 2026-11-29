@@ -363,7 +363,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onboardingBrand => 'NABVERA';
 
   @override
-  String get onboardingSkip => 'تخطى';
+  String get onboardingSkip => 'تخطٍّ';
 
   @override
   String get onboardingGetStarted => 'ابدأ الآن';
@@ -372,36 +372,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String get onboardingNext => 'التالي';
 
   @override
-  String get onboardingSlide1Kicker => 'ابدأ بقوة';
+  String get onboardingSlide1Kicker => 'أهدافك';
 
   @override
-  String get onboardingSlide1Title => 'ابنِ جسمًا يواكب طموحك.';
+  String get onboardingSlide1Title => 'تدريب يناسبك';
 
   @override
   String get onboardingSlide1Description =>
-      'تساعدك التدفقات التدريبية المخصصة على البدء اليوم والبقاء ثابتًا غدًا.';
+      'ابنِ روتينًا تدريبيًا يناسب أهدافك ومستوى لياقتك والوقت المتاح لك.';
 
   @override
-  String get onboardingSlide2Kicker => 'تدرّب بذكاء';
+  String get onboardingSlide2Kicker => 'تمارينك';
 
   @override
-  String get onboardingSlide2Title =>
-      'اعثر على تمارين القوة والكارديو والحركات الوظيفية بسرعة.';
+  String get onboardingSlide2Title => 'اختر تمرينك التالي';
 
   @override
   String get onboardingSlide2Description =>
-      'اختر الشدة المناسبة ليومك وتحرّك بثقة.';
+      'استكشف تمارين القوة والكارديو واللياقة الوظيفية، واختر الشدة التي تناسبك اليوم.';
 
   @override
-  String get onboardingSlide3Kicker => 'تابع كل تكرار';
+  String get onboardingSlide3Kicker => 'تقدّمك';
 
   @override
-  String get onboardingSlide3Title =>
-      'شاهد تمارينك والمسارات والتقدم في مكان واحد.';
+  String get onboardingSlide3Title => 'شاهد تقدّمك مع الوقت';
 
   @override
   String get onboardingSlide3Description =>
-      'حوّل الجهد إلى رؤى باستخدام المقاييس اليومية وملاحظات الأداء الواضحة.';
+      'راجع تمارينك وأيامك المتتالية لتلاحظ أثر انتظامك في التدريب.';
 
   @override
   String get onboardingSlide4Kicker => 'حقق الأهداف';

@@ -1,56 +1,35 @@
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:nabvera/core/localization/generated/app_localizations.dart';
 import 'package:nabvera/core/routing/app_routes.dart';
 import 'package:nabvera/core/storage/preferences_service.dart';
 import 'package:nabvera/core/theme/app_colors.dart';
-import 'package:nabvera/core/theme/app_theme_extension.dart';
-import 'package:nabvera/core/widgets/fade_slide_in.dart';
-import 'package:nabvera/core/widgets/pressable_scale.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 class _OnboardingSlide {
   const _OnboardingSlide({
     required this.image,
-    required this.colors,
-    required this.kickerKey,
-    required this.titleKey,
-    required this.descriptionKey,
+    required this.accent,
+    required this.icon,
+    required this.kicker,
+    required this.title,
+    required this.description,
+    this.note,
+    this.imageAlignment = const Alignment(0, -0.55),
   });
 
   final String image;
-  final List<Color> colors;
-  final String kickerKey;
-  final String titleKey;
-  final String descriptionKey;
+  final Alignment imageAlignment;
+  final Color accent;
+  final IconData icon;
+  final String kicker;
+  final String title;
+  final String description;
+  final String? note;
 }
-
-// Exactly 3 slides, each a single concrete benefit, illustrated with the
-// real onboarding photography (assets/onboarding) instead of an abstract
-// vector icon — start strong, train smarter, track every rep.
-const _slides = [
-  _OnboardingSlide(
-    image: 'assets/onboarding/onboarding_start.png',
-    colors: [AppColors.seedLime, AppColors.aquaBlue],
-    kickerKey: 'onboardingSlide1Kicker',
-    titleKey: 'onboardingSlide1Title',
-    descriptionKey: 'onboardingSlide1Description',
-  ),
-  _OnboardingSlide(
-    image: 'assets/onboarding/onboarding_workout.png',
-    colors: [AppColors.seedViolet, AppColors.aquaBlue],
-    kickerKey: 'onboardingSlide2Kicker',
-    titleKey: 'onboardingSlide2Title',
-    descriptionKey: 'onboardingSlide2Description',
-  ),
-  _OnboardingSlide(
-    image: 'assets/onboarding/onboarding_progress.png',
-    colors: [AppColors.electricOrange, AppColors.seedLime],
-    kickerKey: 'onboardingSlide3Kicker',
-    titleKey: 'onboardingSlide3Title',
-    descriptionKey: 'onboardingSlide3Description',
-  ),
-];
 
 class OnboardingCarouselPage extends ConsumerStatefulWidget {
   const OnboardingCarouselPage({super.key});
@@ -66,21 +45,20 @@ class _OnboardingCarouselPageState
   int _currentIndex = 0;
 
   void _finish() {
-    // First (and only) time this carousel is ever shown — see SplashPage,
-    // which skips straight past it on every later launch.
     ref.read(preferencesServiceProvider).setOnboardingComplete(true);
     context.go(AppRoutes.login);
   }
 
-  void _goToNextSlide() {
-    if (_currentIndex < _slides.length - 1) {
-      _controller.nextPage(
-        duration: const Duration(milliseconds: 520),
-        curve: Curves.easeOutCubic,
-      );
-    } else {
-      _finish();
+  void _goToPage(int index) {
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.jumpToPage(index);
+      return;
     }
+    _controller.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
+    );
   }
 
   @override
@@ -92,215 +70,388 @@ class _OnboardingCarouselPageState
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isLast = _currentIndex == _slides.length - 1;
+    final slides = [
+      _OnboardingSlide(
+        image: 'assets/onboarding/onboarding_start.png',
+        accent: const Color(0xFF93BEFF),
+        icon: Icons.flag_outlined,
+        kicker: l10n.onboardingSlide1Kicker,
+        title: l10n.onboardingSlide1Title,
+        description: l10n.onboardingSlide1Description,
+      ),
+      _OnboardingSlide(
+        image: 'assets/onboarding/onboarding_workout.png',
+        accent: const Color(0xFFC5B5FF),
+        icon: Icons.fitness_center_rounded,
+        kicker: l10n.onboardingSlide2Kicker,
+        title: l10n.onboardingSlide2Title,
+        description: l10n.onboardingSlide2Description,
+      ),
+      _OnboardingSlide(
+        image: 'assets/onboarding/onboarding_progress.png',
+        accent: AppColors.aquaBlue,
+        icon: Icons.insights_rounded,
+        kicker: l10n.onboardingSlide3Kicker,
+        title: l10n.onboardingSlide3Title,
+        description: l10n.onboardingSlide3Description,
+        note: l10n.onboardingSetupTimeNote,
+        imageAlignment: const Alignment(0, 0.25),
+      ),
+    ];
+    final accent = slides[_currentIndex].accent;
+    final isLast = _currentIndex == slides.length - 1;
+    final duration =
+        MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 250);
 
-    return Scaffold(
-      backgroundColor: AppColors.midnight,
-      body: Stack(
-        children: [
-          PageView.builder(
-            controller: _controller,
-            itemCount: _slides.length,
-            onPageChanged: (index) => setState(() => _currentIndex = index),
-            itemBuilder:
-                (context, index) => _SlidePage(
-                  slide: _slides[index],
-                  index: index,
-                  controller: _controller,
-                  isLast: index == _slides.length - 1,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.midnight,
+        body: AnimatedContainer(
+          duration: duration,
+          decoration: BoxDecoration(
+            gradient: RadialGradient(
+              center: Alignment.topCenter,
+              radius: 1,
+              colors: [
+                Color.alphaBlend(
+                  accent.withValues(alpha: 0.12),
+                  AppColors.midnight,
                 ),
+                AppColors.midnight,
+              ],
+            ),
           ),
-          // Every slide photo is a dark, moody frame — the chrome below
-          // stays a fixed light-on-dark style regardless of the app's own
-          // theme, instead of fighting the photo for contrast.
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 18, 24, 26),
-              child: Column(
-                children: [
-                  FadeSlideIn(
-                    offset: const Offset(0, -0.3),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 9,
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1040),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final sidePadding =
+                        constraints.maxWidth < 360 ? 16.0 : 24.0;
+                    final compact = constraints.maxHeight < 640;
+
+                    return Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        sidePadding,
+                        compact ? 4 : 12,
+                        sidePadding,
+                        compact ? 10 : 20,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Image.asset(
+                                'assets/app_logo.png',
+                                width: 36,
+                                height: 36,
+                                excludeFromSemantics: true,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  l10n.onboardingBrand,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 2,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _finish,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.textMutedDark,
+                                  minimumSize: const Size(48, 48),
+                                ),
+                                child: Text(l10n.onboardingSkip),
+                              ),
+                            ],
                           ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.22),
+                          SizedBox(height: compact ? 6 : 14),
+                          Expanded(
+                            child: PageView.builder(
+                              controller: _controller,
+                              allowImplicitScrolling: true,
+                              itemCount: slides.length,
+                              onPageChanged:
+                                  (index) =>
+                                      setState(() => _currentIndex = index),
+                              itemBuilder:
+                                  (context, index) =>
+                                      _SlidePage(slide: slides[index]),
                             ),
                           ),
-                          child: Text(
-                            l10n.onboardingBrand,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 1,
-                            ),
+                          SizedBox(height: compact ? 8 : 14),
+                          _OnboardingControls(
+                            count: slides.length,
+                            index: _currentIndex,
+                            accent: accent,
+                            duration: duration,
+                            spacing: compact ? 10 : 14,
+                            label:
+                                isLast
+                                    ? l10n.onboardingGetStarted
+                                    : l10n.onboardingNext,
+                            onNext:
+                                isLast
+                                    ? _finish
+                                    : () => _goToPage(_currentIndex + 1),
+                            onBack:
+                                _currentIndex == 0
+                                    ? null
+                                    : () => _goToPage(_currentIndex - 1),
                           ),
-                        ),
-                        const Spacer(),
-                        PressableScale(
-                          child: TextButton(
-                            onPressed: _finish,
-                            style: TextButton.styleFrom(
-                              backgroundColor: Colors.white.withValues(
-                                alpha: 0.14,
-                              ),
-                              foregroundColor: Colors.white.withValues(
-                                alpha: 0.85,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 10,
-                              ),
-                            ),
-                            child: Text(
-                              l10n.onboardingSkip,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Spacer(),
-                  FadeSlideIn(
-                    delay: const Duration(milliseconds: 120),
-                    child: Row(
-                      children: [
-                        _PageIndicator(
-                          count: _slides.length,
-                          currentIndex: _currentIndex,
-                        ),
-                        const Spacer(),
-                        _NextButton(
-                          isLast: isLast,
-                          label:
-                              isLast
-                                  ? l10n.onboardingGetStarted
-                                  : l10n.onboardingNext,
-                          onPressed: _goToNextSlide,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Same pill-indicator language as [OnboardingPageIndicator] but with fixed
-/// white-on-dark colors — every slide sits on a dark photo, so it should
-/// never wash out to the app's own (possibly light) theme colors.
-class _PageIndicator extends StatelessWidget {
-  const _PageIndicator({required this.count, required this.currentIndex});
+class _OnboardingControls extends StatelessWidget {
+  const _OnboardingControls({
+    required this.count,
+    required this.index,
+    required this.accent,
+    required this.duration,
+    required this.spacing,
+    required this.label,
+    required this.onNext,
+    this.onBack,
+  });
 
   final int count;
-  final int currentIndex;
+  final int index;
+  final Color accent;
+  final Duration duration;
+  final double spacing;
+  final String label;
+  final VoidCallback onNext;
+  final VoidCallback? onBack;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 320),
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsetsDirectional.only(end: 8),
-            width: i == currentIndex ? 30 : 8,
-            height: 8,
-            decoration: BoxDecoration(
-              gradient:
-                  i == currentIndex
-                      ? const LinearGradient(
-                        colors: [AppColors.seedLime, AppColors.electricOrange],
-                      )
-                      : null,
-              color: i == currentIndex ? null : Colors.white.withValues(
-                alpha: 0.32,
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+    );
+
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ExcludeSemantics(
+              child: Row(
+                spacing: 6,
+                children: [
+                  for (var i = 0; i < count; i++)
+                    Expanded(
+                      child: AnimatedContainer(
+                        duration: duration,
+                        height: 3,
+                        decoration: BoxDecoration(
+                          color:
+                              i == index
+                                  ? accent
+                                  : i < index
+                                  ? AppColors.textMutedDark
+                                  : AppColors.darkOutline,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                ],
               ),
-              borderRadius: BorderRadius.circular(999),
             ),
-          ),
-      ],
+            SizedBox(height: spacing),
+            Row(
+              spacing: 10,
+              children: [
+                if (onBack != null)
+                  IconButton.outlined(
+                    tooltip:
+                        MaterialLocalizations.of(context).backButtonTooltip,
+                    onPressed: onBack,
+                    style: IconButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      fixedSize: const Size.square(52),
+                      side: const BorderSide(color: AppColors.darkOutline),
+                      shape: shape,
+                    ),
+                    icon: const BackButtonIcon(),
+                  ),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: onNext,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.actionBlue,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(52),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      shape: shape,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      spacing: 8,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            label,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const Icon(Icons.arrow_forward_rounded, size: 20),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
 class _SlidePage extends StatelessWidget {
-  const _SlidePage({
-    required this.slide,
-    required this.index,
-    required this.controller,
-    required this.isLast,
-  });
+  const _SlidePage({required this.slide});
 
   final _OnboardingSlide slide;
-  final int index;
-  final PageController controller;
-  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, child) {
-        var t = 0.0;
-        if (controller.hasClients && controller.position.haveDimensions) {
-          final page = controller.page ?? index.toDouble();
-          t = (page - index).clamp(-1.0, 1.0);
-        }
-        final fade = (1 - t.abs()).clamp(0.0, 1.0);
-        return Opacity(
-          opacity: fade,
-          child: Transform.translate(offset: Offset(t * 44, 0), child: child),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final sideBySide =
+            constraints.maxWidth >= 660 ||
+            (constraints.maxWidth >= 480 && constraints.maxHeight < 340);
+        final compact = constraints.maxHeight < 480;
+        final textScale = MediaQuery.textScalerOf(context).scale(16) / 16;
+        final artFraction = switch (constraints.maxHeight) {
+          < 480 => 0.53,
+          < 560 => 0.64,
+          _ => 0.70,
+        };
+        final artHeight =
+            sideBySide
+                ? constraints.maxHeight.clamp(120.0, 580.0)
+                : math.min(
+                  constraints.maxWidth * 1.25,
+                  (constraints.maxHeight *
+                          artFraction /
+                          textScale.clamp(1.0, 1.6))
+                      .clamp(96.0, 510.0),
+                );
+
+        final art = SizedBox(
+          height: artHeight,
+          width: double.infinity,
+          child: _SlideArtwork(slide: slide),
+        );
+        final copy = _SlideCopy(
+          slide: slide,
+          headlineSize: sideBySide ? (compact ? 28 : 46) : (compact ? 29 : 38),
+        );
+
+        return SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: Align(
+              alignment: sideBySide ? Alignment.center : Alignment.topCenter,
+              child:
+                  sideBySide
+                      ? Row(
+                        children: [
+                          Expanded(child: art),
+                          SizedBox(width: compact ? 20 : 44),
+                          Expanded(child: copy),
+                        ],
+                      )
+                      : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          art,
+                          SizedBox(height: compact ? 12 : 22),
+                          copy,
+                        ],
+                      ),
+            ),
+          ),
         );
       },
+    );
+  }
+}
+
+class _SlideArtwork extends StatelessWidget {
+  const _SlideArtwork({required this.slide});
+
+  final _OnboardingSlide slide;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(slide.image, fit: BoxFit.cover),
-          // Bottom scrim so the overlaid text stays legible regardless of
-          // how bright that particular region of the photo is.
+          Image.asset(
+            slide.image,
+            fit: BoxFit.cover,
+            alignment: slide.imageAlignment,
+            excludeFromSemantics: true,
+          ),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [
-                  Colors.transparent,
-                  Colors.transparent,
-                  Color(0xE6070B14),
-                  Color(0xFF070B14),
-                ],
-                stops: [0, 0.42, 0.72, 1],
                 begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+                end: Alignment.center,
+                colors: [Color(0x540B0E14), Colors.transparent],
               ),
             ),
           ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 118),
-              child: Align(
-                alignment: Alignment.bottomLeft,
-                child: _SlideText(slide: slide, isLast: isLast),
+          PositionedDirectional(
+            top: 12,
+            start: 12,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: const Color(0xE0161B24),
+                border: Border.all(color: Colors.white24),
+                borderRadius: BorderRadius.circular(13),
               ),
+              child: SizedBox.square(
+                dimension: 42,
+                child: Icon(slide.icon, color: slide.accent, size: 22),
+              ),
+            ),
+          ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.white24),
+              borderRadius: BorderRadius.circular(24),
             ),
           ),
         ],
@@ -309,89 +460,63 @@ class _SlidePage extends StatelessWidget {
   }
 }
 
-class _SlideText extends StatelessWidget {
-  const _SlideText({required this.slide, required this.isLast});
+class _SlideCopy extends StatelessWidget {
+  const _SlideCopy({required this.slide, required this.headlineSize});
 
   final _OnboardingSlide slide;
-  final bool isLast;
+  final double headlineSize;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final l10n = AppLocalizations.of(context);
-
-    final kicker = switch (slide.kickerKey) {
-      'onboardingSlide1Kicker' => l10n.onboardingSlide1Kicker,
-      'onboardingSlide2Kicker' => l10n.onboardingSlide2Kicker,
-      'onboardingSlide3Kicker' => l10n.onboardingSlide3Kicker,
-      _ => '',
-    };
-    final title = switch (slide.titleKey) {
-      'onboardingSlide1Title' => l10n.onboardingSlide1Title,
-      'onboardingSlide2Title' => l10n.onboardingSlide2Title,
-      'onboardingSlide3Title' => l10n.onboardingSlide3Title,
-      _ => '',
-    };
-    final description = switch (slide.descriptionKey) {
-      'onboardingSlide1Description' => l10n.onboardingSlide1Description,
-      'onboardingSlide2Description' => l10n.onboardingSlide2Description,
-      'onboardingSlide3Description' => l10n.onboardingSlide3Description,
-      _ => '',
-    };
+    final text = Theme.of(context).textTheme;
+    final note = slide.note;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(colors: slide.colors),
-            borderRadius: BorderRadius.circular(999),
+        Text(
+          slide.kicker,
+          style: text.labelMedium?.copyWith(
+            color: slide.accent,
+            fontWeight: FontWeight.w800,
+            letterSpacing:
+                Directionality.of(context) == TextDirection.rtl ? 0 : 1.4,
           ),
+        ),
+        const SizedBox(height: 6),
+        Semantics(
+          header: true,
           child: Text(
-            kicker,
-            style: const TextStyle(
+            slide.title,
+            style: text.headlineMedium?.copyWith(
               color: Colors.white,
+              fontSize: headlineSize,
               fontWeight: FontWeight.w800,
-              fontSize: 11,
-              letterSpacing: 1.1,
+              height: 1.1,
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 8),
         Text(
-          title,
-          style: theme.textTheme.headlineMedium?.copyWith(
-            color: Colors.white,
-            height: 1.1,
-            fontWeight: FontWeight.w800,
+          slide.description,
+          style: text.bodyMedium?.copyWith(
+            color: AppColors.textMutedDark,
+            height: 1.45,
           ),
         ),
-        const SizedBox(height: 10),
-        Text(
-          description,
-          style: theme.textTheme.bodyLarge?.copyWith(
-            color: Colors.white.withValues(alpha: 0.78),
-            height: 1.5,
-          ),
-        ),
-        if (isLast) ...[
-          const SizedBox(height: 16),
+        if (note != null) ...[
+          const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(
-                Icons.timer_outlined,
-                size: 16,
-                color: AppColors.seedLime,
-              ),
+              Icon(Icons.schedule_rounded, color: slide.accent, size: 16),
               const SizedBox(width: 6),
               Flexible(
                 child: Text(
-                  l10n.onboardingSetupTimeNote,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: AppColors.seedLime,
-                    fontWeight: FontWeight.w700,
+                  note,
+                  style: text.bodySmall?.copyWith(
+                    color: slide.accent,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -399,63 +524,6 @@ class _SlideText extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _NextButton extends StatelessWidget {
-  const _NextButton({
-    required this.isLast,
-    required this.label,
-    required this.onPressed,
-  });
-
-  final bool isLast;
-  final String label;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final ext = Theme.of(context).extension<AppThemeExtension>()!;
-
-    return PressableScale(
-      child: GestureDetector(
-        onTap: onPressed,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 320),
-          curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-          decoration: BoxDecoration(
-            gradient: ext.accentGradient,
-            borderRadius: BorderRadius.circular(999),
-            boxShadow: [
-              BoxShadow(
-                color: ext.accentGlow.withValues(alpha: 0.35),
-                blurRadius: 24,
-                offset: const Offset(0, 12),
-              ),
-            ],
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  color: ext.onAccent,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                isLast ? Icons.check_rounded : Icons.arrow_forward_rounded,
-                color: ext.onAccent,
-                size: 20,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

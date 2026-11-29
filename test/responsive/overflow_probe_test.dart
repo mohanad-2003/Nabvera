@@ -220,14 +220,11 @@ void main() {
     testWidgets('SplashPage', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final preferences = await SharedPreferences.getInstance();
-      // Not settled: the splash backdrop runs a continuously-repeating
-      // AnimationController (see SplashPage's own doc comment/painter),
-      // so pumpAndSettle would never return. A handful of fixed pumps is
-      // enough to lay the screen out and catch a real overflow.
+      // Inspect the splash before its entrance animation routes away.
       await _sweep(
         tester,
         'SplashPage',
-        _sizes,
+        [..._sizes, ..._landscapeSizes],
         () => _wrapOnboarding(const SplashPage(), AppRoutes.splash, preferences),
         settle: false,
       );

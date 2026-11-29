@@ -797,55 +797,55 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingSlide1Kicker.
   ///
   /// In en, this message translates to:
-  /// **'START STRONG'**
+  /// **'YOUR GOALS'**
   String get onboardingSlide1Kicker;
 
   /// No description provided for @onboardingSlide1Title.
   ///
   /// In en, this message translates to:
-  /// **'Build a body that keeps up with your ambition.'**
+  /// **'Training that fits you'**
   String get onboardingSlide1Title;
 
   /// No description provided for @onboardingSlide1Description.
   ///
   /// In en, this message translates to:
-  /// **'Personalized training flows help you start today and stay consistent tomorrow.'**
+  /// **'Build a routine around your goals, fitness level, and the time you have.'**
   String get onboardingSlide1Description;
 
   /// No description provided for @onboardingSlide2Kicker.
   ///
   /// In en, this message translates to:
-  /// **'TRAIN SMARTER'**
+  /// **'YOUR WORKOUTS'**
   String get onboardingSlide2Kicker;
 
   /// No description provided for @onboardingSlide2Title.
   ///
   /// In en, this message translates to:
-  /// **'Find strength, cardio, and functional sessions fast.'**
+  /// **'Find your next workout'**
   String get onboardingSlide2Title;
 
   /// No description provided for @onboardingSlide2Description.
   ///
   /// In en, this message translates to:
-  /// **'Choose the right intensity for your day and move with confidence.'**
+  /// **'Explore strength, cardio, and functional workouts. Pick the intensity that suits you today.'**
   String get onboardingSlide2Description;
 
   /// No description provided for @onboardingSlide3Kicker.
   ///
   /// In en, this message translates to:
-  /// **'TRACK EVERY REP'**
+  /// **'YOUR PROGRESS'**
   String get onboardingSlide3Kicker;
 
   /// No description provided for @onboardingSlide3Title.
   ///
   /// In en, this message translates to:
-  /// **'See your workouts, streaks, and progress in one place.'**
+  /// **'See how far you have come'**
   String get onboardingSlide3Title;
 
   /// No description provided for @onboardingSlide3Description.
   ///
   /// In en, this message translates to:
-  /// **'Turn effort into insight with daily metrics and clear performance feedback.'**
+  /// **'Review your workouts and streaks to see how your training is adding up.'**
   String get onboardingSlide3Description;
 
   /// No description provided for @onboardingSlide4Kicker.
