@@ -15,7 +15,8 @@ import 'core/storage/preferences_service.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
-import 'core/web/web_install_banner.dart';
+import 'core/web/web_install_banner_stub.dart'
+    if (dart.library.js_interop) 'core/web/web_install_banner.dart';
 import 'firebase_options.dart';
 
 void main() {
@@ -78,6 +79,8 @@ void main() {
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
 
+  static const _designSize = Size(393, 852);
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
@@ -111,11 +114,22 @@ class MyApp extends ConsumerWidget {
       ),
       child: _FixedWidthOnWideWeb(
         isDark: isDark,
+        phoneSize: _designSize,
         child: ScreenUtilInit(
-          designSize: const Size(393, 852),
+          designSize: _designSize,
           minTextAdapt: true,
           splitScreenMode: true,
           builder: (context, child) {
+            if (kIsWeb) {
+              // ScreenUtilInit reads the browser window from View. Use the
+              // constrained MediaQuery so widgets scale to the app viewport.
+              ScreenUtil.configure(
+                data: MediaQuery.of(context),
+                designSize: _designSize,
+                minTextAdapt: true,
+                splitScreenMode: true,
+              );
+            }
             return MaterialApp.router(
               debugShowCheckedModeBanner: false,
               routerConfig: router,
@@ -156,12 +170,17 @@ class MyApp extends ConsumerWidget {
 /// letterbox itself uses the app's own brand backdrop tones (not a flat
 /// black) so it still reads as intentional in both light and dark theme.
 class _FixedWidthOnWideWeb extends StatelessWidget {
-  const _FixedWidthOnWideWeb({required this.child, required this.isDark});
+  const _FixedWidthOnWideWeb({
+    required this.child,
+    required this.isDark,
+    required this.phoneSize,
+  });
 
   final Widget child;
   final bool isDark;
+  final Size phoneSize;
 
-  static const double _maxContentWidth = 520;
+  static const double _wideViewportBreakpoint = 520;
 
   @override
   Widget build(BuildContext context) {
@@ -169,35 +188,30 @@ class _FixedWidthOnWideWeb extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth <= _maxContentWidth) return child;
+        if (constraints.maxWidth <= _wideViewportBreakpoint) return child;
 
         final mediaQuery = MediaQuery.of(context);
+        final viewportSize = constraints.loosen().constrain(phoneSize);
         return ColoredBox(
-          color:
-              isDark ? AppColors.midnight : AppColors.lightSurfaceVariant,
+          color: isDark ? AppColors.midnight : AppColors.lightSurfaceVariant,
           child: Center(
-            child: SizedBox(
-              width: _maxContentWidth,
-              height: constraints.maxHeight,
+            child: SizedBox.fromSize(
+              size: viewportSize,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: isDark ? 0.45 : 0.16),
+                      color: Colors.black.withValues(
+                        alpha: isDark ? 0.45 : 0.16,
+                      ),
                       blurRadius: 40,
                       spreadRadius: 2,
                     ),
                   ],
                 ),
-                // Everything below (including ScreenUtilInit's own scale
-                // calculation) reads its viewport from MediaQuery, not the
-                // raw browser window — overriding it here is what actually
-                // makes the rest of the app behave as if it were running on
-                // a `_maxContentWidth`-wide phone, with no per-page changes.
+                // Give the shared screens the same viewport as their parent.
                 child: MediaQuery(
-                  data: mediaQuery.copyWith(
-                    size: Size(_maxContentWidth, constraints.maxHeight),
-                  ),
+                  data: mediaQuery.copyWith(size: viewportSize),
                   child: child,
                 ),
               ),
